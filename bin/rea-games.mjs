@@ -51,10 +51,12 @@ async function main() {
       return;
     }
     let hadError = false;
-    for (const g of listGames(root)) try {
+    const games = listGames(root);
+    const width = Math.max(12, ...games.map((g) => g.length + 1));
+    for (const g of games) try {
       const { dir, meta } = loadGame(root, g);
       const original = meta.original?.repo ? `${meta.original.repo} (${meta.original.license ?? "unknown licence"})` : "unknown";
-      console.log(`${g.padEnd(12)} original: ${original}  ports: ${Object.keys(meta.ports).join(", ")}  cases: ${caseFiles(dir).length}`);
+      console.log(`${g.padEnd(width)} original: ${original}  ports: ${Object.keys(meta.ports).join(", ")}  cases: ${caseFiles(dir).length}`);
     } catch (e) { hadError = true; console.error(e.message); }
     if (hadError) process.exitCode = 1;
     return;

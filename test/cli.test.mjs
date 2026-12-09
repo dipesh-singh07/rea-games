@@ -333,6 +333,18 @@ test("list shows recorded case counts at the end of each line", () => {
   });
 });
 
+test("list aligns the original column even when a game name is longer than 11 characters", () => {
+  withRoot({ aaa: {}, "space-invaders": {} }, (r) => {
+    const x = r.run("list");
+    assert.equal(x.status, 0, x.stderr);
+    const lines = x.stdout.split("\n").filter(Boolean);
+    assert.equal(lines.length, 2);
+    const columns = lines.map((l) => l.indexOf("original:"));
+    assert.ok(columns[0] > 12, `expected column > 12, got ${columns[0]}`);
+    assert.equal(columns[0], columns[1], `columns misaligned:\n${x.stdout}`);
+  });
+});
+
 test("list counts a packed case once and a game without cases as zero", () => {
   withRoot({ aaa: { cases: { "x.json.gz": gzipped(CASE), "y.json": CASE } }, bbb: {} }, (r) => {
     fs.mkdirSync(path.join(r.cases("aaa"), ".record-abc"));
