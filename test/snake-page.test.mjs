@@ -68,7 +68,8 @@ function openPage(html, store = null, writes = { fail: 0 }) {
   const press = (key) => { send("keydown", key); send("keyup", key); tick(); };
   tick(); tick();
   const padTap = (key, detail) => { const b = pad.find((x) => x.dataset.key === key); if (detail) b.on.pointerdown({ preventDefault() {} }); b.on.click({ detail }); p.tick(); };
-  const p = { el, tick, press, send, hide, fills, padTap, msgOff: () => el("msg").classList.contains("off"), live: () => el("live").textContent, text: (id) => el(id).textContent };
+  const swipe = (dx, dy) => { el("c").listeners.pointerdown({ clientX: 100, clientY: 100 }); el("c").listeners.pointerup({ clientX: 100 + dx, clientY: 100 + dy }); tick(); };
+  const p = { el, tick, press, send, hide, fills, padTap, swipe, msgOff: () => el("msg").classList.contains("off"), live: () => el("live").textContent, text: (id) => el(id).textContent };
   return p;
 }
 
@@ -209,5 +210,26 @@ for (const [name, load] of Object.entries(pages)) {
     assert.equal(p.text("msgtitle"), "Paused");
     p.padTap("Space", 0); // Enter on the focused button, or a screen reader: a click with no pointer
     assert.equal(p.msgOff(), true);
+  });
+
+  test(`${name}: swiping on the board steers along the longer axis and ignores short drags`, () => {
+    const p = openPage(load());
+    p.press(" ");
+    p.swipe(20, 0); // under 24 px: ignored, stays in READY
+    assert.equal(p.live(), "Press an arrow key to start.");
+
+    p.swipe(0, -40); // vertical swipe up from row 2 hits the top wall in two moves
+    for (let i = 0; i < 20; i++) p.tick(16);
+    assert.equal(p.text("msgtitle"), "New best: 1");
+
+    p.press("Escape");
+    p.press("Enter");
+    // horizontal swipe right steers past the top wall, then a downward swipe steers into the bottom wall
+    p.swipe(40, 10);
+    for (let i = 0; i < 5; i++) p.tick(16);
+    assert.equal(p.msgOff(), true);
+    p.swipe(5, 40);
+    for (let i = 0; i < 250; i++) p.tick(16);
+    assert.equal(p.text("msgtitle"), "Game over");
   });
 }
