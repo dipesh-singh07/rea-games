@@ -185,3 +185,14 @@ test("the GAME.md check names the file and the first heading that is missing or 
   // an extra section may sit anywhere
   assert.equal(checkGameMd("x/GAME.md", good.replace("## Quirks", "## Extra\n\n## Quirks")), null);
 });
+
+test("docs/index.html has exactly one h1 before the first h2", () => {
+  const html = read("docs/index.html");
+  assert.match(html, /header h1 \{[^}]*font-size:inherit/);
+  const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
+  assert.equal(h1s.length, 1, `expected one <h1>, found ${h1s.length}`);
+  assert.ok(h1s[0].includes('alt="rea-games"'), "h1 should name the site via the logo alt text");
+  const firstH1 = html.indexOf("<h1");
+  const firstH2 = html.indexOf("<h2");
+  assert.ok(firstH1 !== -1 && firstH2 !== -1 && firstH1 < firstH2, "h1 must appear before the first h2");
+});
