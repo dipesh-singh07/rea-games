@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundleHtml } from "../scripts/bundle.mjs";
 import { listGames, loadGame } from "../lib/verify.mjs";
 import { scaffold } from "../lib/scaffold.mjs";
@@ -46,12 +46,29 @@ for (const game of played) {
   }
 }
 
+function assertSourceIcon(page) {
+  const html = fs.readFileSync(page, "utf8");
+  const href = html.match(/<link rel="icon" href="([^"]+)">/)?.[1];
+  assert.ok(href);
+  const direct = new URL(href, pathToFileURL(page));
+  const served = new URL(href, "http://localhost/");
+  const logo = fs.readFileSync(path.join(root, "docs/assets/logo.png"));
+  assert.deepEqual(fs.readFileSync(direct), logo);
+  assert.deepEqual(fs.readFileSync(path.join(path.dirname(page), served.pathname)), logo);
+}
+
+test("source play pages resolve the favicon directly and when served at /", () => {
+  for (const game of played) {
+    const { dir, meta } = loadGame(root, game);
+    assertSourceIcon(path.join(dir, meta.ports.web.play));
+  }
+});
+
 test("rea-games new writes the favicon link into the scaffolded play page", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-games-favicon-"));
   try {
     scaffold(dir, "demo");
-    const html = fs.readFileSync(path.join(dir, "games/demo/ports/web/index.html"), "utf8");
-    assert.ok(html.includes('<link rel="icon" href="../assets/logo.png">'));
+    assertSourceIcon(path.join(dir, "games/demo/ports/web/index.html"));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

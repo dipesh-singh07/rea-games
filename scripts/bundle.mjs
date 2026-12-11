@@ -68,6 +68,8 @@ function imports(src, dir, out) {
 // One page's html with its module script turned into a plain <script> holding every inlined module.
 export function bundleHtml(html, htmlPath) {
   try {
+    // Published pages share the docs logo; standalone web ports carry their own copy.
+    html = html.replace('<link rel="icon" href="./favicon.png">', '<link rel="icon" href="../assets/logo.png">');
     return html.replace(/<script type="module">([\s\S]*?)<\/script>/, (_, body) => {
       const mods = [];
       const rest = imports(body, path.dirname(htmlPath), mods);
