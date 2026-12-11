@@ -188,6 +188,7 @@ test("the GAME.md check names the file and the first heading that is missing or 
 
 test("docs/index.html has exactly one h1 before the first h2", () => {
   const html = read("docs/index.html");
+  assert.match(html, /header h1 \{[^}]*\bmargin:0\s*;/);
   assert.match(html, /header h1 \{[^}]*font-size:inherit/);
   const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
   assert.equal(h1s.length, 1, `expected one <h1>, found ${h1s.length}`);
